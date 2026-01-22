@@ -1,41 +1,256 @@
-# Compiled Lua sources
-luac.out
+--[[ 
+    📱 ULTIMATE MOBILE SOUNDBOARD v2.0
+    PART 1: GUI Setup & Core
+]]
 
-# luarocks build files
-*.src.rock
-*.zip
-*.tar.gz
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
+local VoiceChatService = game:GetService("VoiceChatService")
+local LocalPlayer = Players.LocalPlayer
 
-# Object files
-*.o
-*.os
-*.ko
-*.obj
-*.elf
+-- GUI Temizliği (Eskisini siler)
+if game.CoreGui:FindFirstChild("UltSoundboard") then game.CoreGui.UltSoundboard:Destroy() end
+if LocalPlayer.PlayerGui:FindFirstChild("UltSoundboard") then LocalPlayer.PlayerGui.UltSoundboard:Destroy() end
 
-# Precompiled Headers
-*.gch
-*.pch
+-- ScreenGui Oluşturma
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "UltSoundboard"
+-- Executor uyumluluğu için güvenli parent seçimi
+if identifyexecutor and identifyexecutor() == "Delta" then
+     ScreenGui.Parent = game.CoreGui
+else
+     pcall(function() ScreenGui.Parent = game.CoreGui end)
+     if not ScreenGui.Parent then ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui") end
+end
 
-# Libraries
-*.lib
-*.a
-*.la
-*.lo
-*.def
-*.exp
+-- 🔴 TOGGLE BUTONU (Aç/Kapat İkonu)
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Name = "Toggle"
+ToggleBtn.Parent = ScreenGui
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+ToggleBtn.Position = UDim2.new(0, 15, 0.45, 0) -- Sol orta
+ToggleBtn.Size = UDim2.new(0, 55, 0, 55)
+ToggleBtn.Text = "🎵"
+ToggleBtn.TextSize = 30
+ToggleBtn.TextColor3 = Color3.WHITE
+ToggleBtn.Font = Enum.Font.FredokaOne
+ToggleBtn.AutoButtonColor = true
 
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
+local TCorner = Instance.new("UICorner"); TCorner.CornerRadius = UDim.new(1,0); TCorner.Parent = ToggleBtn
+local TStroke = Instance.new("UIStroke"); TStroke.Parent = ToggleBtn; TStroke.Color = Color3.WHITE; TStroke.Thickness = 2; TStroke.Transparency = 0.6
 
-# Executables
-*.exe
-*.out
-*.app
-*.i*86
-*.x86_64
-*.hex
+-- 🔲 ANA MENÜ (Main Frame)
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.Position = UDim2.new(0.5, -140, 0.5, -200) -- Ekran ortası
+MainFrame.Size = UDim2.new(0, 280, 0, 400) -- Büyük mobil ekran
+MainFrame.Visible = false -- Başlangıçta gizli
+MainFrame.ClipsDescendants = true
 
+local MCorner = Instance.new("UICorner"); MCorner.CornerRadius = UDim.new(0, 16); MCorner.Parent = MainFrame
+local MStroke = Instance.new("UIStroke"); MStroke.Parent = MainFrame; MStroke.Color = Color3.fromRGB(60,60,60); MStroke.Thickness = 1
+
+-- Başlık
+local Title = Instance.new("TextLabel")
+Title.Parent = MainFrame
+Title.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.Text = "🔥 ULTIMATE SOUNDS"
+Title.TextColor3 = Color3.fromRGB(255, 170, 0)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+
+local TCorner2 = Instance.new("UICorner"); TCorner2.CornerRadius = UDim.new(0, 16); TCorner2.Parent = Title
+
+-- Kaydırma Alanı
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Parent = MainFrame
+Scroll.BackgroundTransparency = 1
+Scroll.Position = UDim2.new(0, 10, 0, 60)
+Scroll.Size = UDim2.new(0, 260, 0, 330)
+Scroll.ScrollBarThickness = 4
+
+local Layout = Instance.new("UIListLayout")
+Layout.Parent = Scroll
+Layout.SortOrder = Enum.SortOrder.LayoutOrder
+Layout.Padding = UDim.new(0, 8)
+--[[ 
+    PART 2: THE MEGA DATABASE
+    50+ Sounds (Memes, Horror, Games, FX)
+]]
+
+local SoundList = {
+    -- 🤣 EN POPÜLER MEME SESLERİ
+    {Name = "📢 Vine Boom", ID = "rbxassetid://9060647228"},
+    {Name = "💀 Metal Pipe", ID = "rbxassetid://12797665759"},
+    {Name = "🗿 Bruh Sound", ID = "rbxassetid://5043009848"},
+    {Name = "🔔 Taco Bell", ID = "rbxassetid://14120683038"},
+    {Name = "💨 Fart Reverb", ID = "rbxassetid://4809574295"},
+    {Name = "🤨 The Rock (Sus)", ID = "rbxassetid://15523986566"},
+    {Name = "🎻 Sad Violin", ID = "rbxassetid://155835903"},
+    {Name = "😵 Emotional Damage", ID = "rbxassetid://8858342823"},
+    {Name = "🦗 Cricket (Sessizlik)", ID = "rbxassetid://1331773662"},
+    {Name = "🏃 Cartoon Run", ID = "rbxassetid://9060490989"},
+    {Name = "💻 Windows Error", ID = "rbxassetid://160715357"},
+    {Name = "❌ Wrong Buzzer", ID = "rbxassetid://4612263478"},
+    {Name = "✅ Correct Ding", ID = "rbxassetid://4612261965"},
+    {Name = "🦆 Huh? (Duck)", ID = "rbxassetid://14682544274"},
+    
+    -- 😈 TROLL & KORKU
+    {Name = "🚪 Doors Knocking", ID = "rbxassetid://9113647363"},
+    {Name = "😱 Jumpscare Scream", ID = "rbxassetid://9117965963"},
+    {Name = "🚨 Among Us Emergency", ID = "rbxassetid://6492567702"},
+    {Name = "🚔 FBI Open Up", ID = "rbxassetid://3629471328"},
+    {Name = "👿 Laugh (Evil)", ID = "rbxassetid://133966672"},
+    {Name = "👻 Minecraft Cave", ID = "rbxassetid://3383072216"},
+    
+    -- ⚔️ OYUN & AKSİYON
+    {Name = "💀 Oof (Classic)", ID = "rbxassetid://12222242"},
+    {Name = "🔫 Gunshot (Pistol)", ID = "rbxassetid://131070686"},
+    {Name = "👊 Punch / Hit", ID = "rbxassetid://3932505023"},
+    {Name = "💰 Mario Coin", ID = "rbxassetid://1526464860"},
+    {Name = "🍄 Mario Jump", ID = "rbxassetid://5970347854"},
+    {Name = "⚡ Minecraft Damage", ID = "rbxassetid://8885698774"},
+    {Name = "📦 Roblox Coil", ID = "rbxassetid://1166663920"},
+    
+    -- 🎵 MÜZİK LOOPLARI (Kısa)
+    {Name = "⚰️ Coffin Dance", ID = "rbxassetid://4952865360"},
+    {Name = "🕺 Rick Roll", ID = "rbxassetid://6466989712"},
+    {Name = "🏢 Elevator Music", ID = "rbxassetid://5403767784"},
+    {Name = "🤡 Circus Theme", ID = "rbxassetid://1843496924"},
+    {Name = "🎮 Mii Channel", ID = "rbxassetid://1372258832"},
+    
+    -- 🗣️ ANIME & SESLER
+    {Name = "❓ Nani!?", ID = "rbxassetid://552806203"},
+    {Name = "🌟 Wow (Anime)", ID = "rbxassetid://4584449856"},
+    {Name = "👹 Jojo Theme", ID = "rbxassetid://4576203923"},
+    {Name = "🐲 Dragon Ball TP", ID = "rbxassetid://3084474327"},
+    
+    -- 🔊 EFEKTLER
+    {Name = "📣 Airhorn (Korna)", ID = "rbxassetid://2676054942"},
+    {Name = "🎬 Directed by Robert", ID = "rbxassetid://5049383636"},
+    {Name = "🥁 Drum Roll", ID = "rbxassetid://4576203923"},
+    {Name = "👏 Applause (Alkış)", ID = "rbxassetid://144577888"},
+    {Name = "💣 Explosion", ID = "rbxassetid://142070127"},
+    {Name = "✨ Sparkle", ID = "rbxassetid://160714488"}
+}
+--[[ 
+    PART 3: LOGIC & EXECUTION
+    Generating buttons and handling touch events
+]]
+
+-- Ses Çalma Fonksiyonu
+local function Play(id)
+    local S = Instance.new("Sound")
+    S.SoundId = id
+    S.Volume = 10 -- Mobilde ses yüksek çıksın
+    S.Parent = SoundService
+    S.PlayOnRemove = true -- Silinse bile çalmaya devam etmeye çalışır
+    S:Play()
+    -- Hafıza temizliği
+    game:GetService("Debris"):AddItem(S, 10) 
+end
+
+-- Butonları Oluşturma Döngüsü
+for _, s in ipairs(SoundList) do
+    local Btn = Instance.new("TextButton")
+    Btn.Parent = Scroll
+    Btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    Btn.Size = UDim2.new(1, -10, 0, 45) -- Mobilde rahat basılsın diye geniş
+    Btn.Text = "   " .. s.Name
+    Btn.TextColor3 = Color3.fromRGB(230, 230, 230)
+    Btn.Font = Enum.Font.GothamSemibold
+    Btn.TextSize = 16
+    Btn.TextXAlignment = Enum.TextXAlignment.Left
+    Btn.AutoButtonColor = true
+    
+    -- Buton Süslemeleri
+    local UIC = Instance.new("UICorner"); UIC.CornerRadius = UDim.new(0, 8); UIC.Parent = Btn
+    local UIS = Instance.new("UIStroke"); UIS.Parent = Btn; UIS.Color = Color3.fromRGB(70,70,70); UIS.Thickness = 1
+    
+    -- Oynatma İkonu
+    local Icon = Instance.new("TextLabel")
+    Icon.Parent = Btn
+    Icon.BackgroundTransparency = 1
+    Icon.Position = UDim2.new(1, -40, 0, 0)
+    Icon.Size = UDim2.new(0, 40, 1, 0)
+    Icon.Text = "▶"
+    Icon.TextColor3 = Color3.fromRGB(0, 255, 100)
+    Icon.TextSize = 18
+    Icon.Font = Enum.Font.GothamBold
+
+    -- Tıklama Olayı
+    Btn.MouseButton1Click:Connect(function()
+        Play(s.ID)
+        
+        -- Animasyon
+        Btn.BackgroundColor3 = Color3.fromRGB(0, 120, 215)
+        Icon.Text = "🔊"
+        task.wait(0.2)
+        Btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+        Icon.Text = "▶"
+    end)
+end
+
+-- AÇ / KAPAT (Toggle) İşlevi
+local isOpen = false
+ToggleBtn.MouseButton1Click:Connect(function()
+    isOpen = not isOpen
+    MainFrame.Visible = isOpen
+    
+    if isOpen then
+        ToggleBtn.Text = "❌"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(180, 40, 40)
+    else
+        ToggleBtn.Text = "🎵"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    end
+end)
+
+-- SÜRÜKLEME (DRAG) SİSTEMİ - DOKUNMATİK
+local dragging, dragInput, dragStart, startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+Title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+Title.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+-- BİLGİLENDİRME
+local Notify = Instance.new("TextLabel")
+Notify.Parent = MainFrame
+Notify.BackgroundTransparency = 1
+Notify.Position = UDim2.new(0,0,0.92,0)
+Notify.Size = UDim2.new(1,0,0.08,0)
+Notify.Text = "Ses telefonundan çıkıp mikrofona girmelidir!"
+Notify.TextColor3 = Color3.fromRGB(150,150,150)
+Notify.TextSize = 10
+Notify.Font = Enum.Font.Gotham
